@@ -1,0 +1,8 @@
+{
+  "name": "smart-contract-deployer",
+  "version": "1.0.0",
+  "main": "deploy-ethers.cjs",
+  "dependencies": {
+    "ethers": "^5.7.2"
+  }
+}

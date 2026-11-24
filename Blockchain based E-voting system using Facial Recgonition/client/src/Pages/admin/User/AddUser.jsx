@@ -20,7 +20,7 @@ const AddUser = () => {
     const email = e.target.email.value;
     const mobile = e.target.mobile.value;
     const password = e.target.password.value;
-    const location = locationData.country_name;
+    const location = locationData?.country_name || "Local";
     const profile = e.target.profile.files[0];
     const sendData = new FormData();
     sendData.append("username", username);

@@ -3,8 +3,9 @@ import os
 import cv2
 import numpy as np
 
-path = 'C:/Users/NIKHIL REDDY/Downloads/f/E-Voting-System-Using-Blockchain/server/Faces'
-#change the path according to ur directory
+base_dir = os.path.dirname(os.path.abspath(__file__))
+path = os.path.abspath(os.path.join(base_dir, "..", "Faces"))
+# dynamically resolved Faces directory
 print(f"Path: {path}")
 
 if not os.path.exists(path):
@@ -32,7 +33,7 @@ else:
                     img = cv2.resize(img, (1000, int(img.shape[0] * 1000 / img.shape[1])))
 
                 # Save and reload the image to ensure it's in the correct format
-                temp_path = 'C:/Users/NIKHIL REDDY/Downloads/f/E-Voting-System-Using-Blockchain/server/Faces/temp.jpg'
+                temp_path = os.path.join(path, 'temp.jpg')
                 cv2.imwrite(temp_path, img)
                 img_reloaded = cv2.imread(temp_path)
 

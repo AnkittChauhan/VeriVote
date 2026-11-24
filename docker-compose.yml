@@ -1,0 +1,79 @@
+services:
+  mongodb:
+    image: mongo:6.0
+    container_name: evoting-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - evoting-network
+
+  ganache:
+    image: trufflesuite/ganache:latest
+    container_name: evoting-ganache
+    restart: unless-stopped
+    command: ["-h", "0.0.0.0", "-p", "7545", "-i", "5777", "-d"]
+    ports:
+      - "7545:7545"
+    networks:
+      - evoting-network
+
+  contracts-deployer:
+    build:
+      context: "./Blockchain based E-voting system using Facial Recgonition/smart_contract"
+      dockerfile: Dockerfile
+    container_name: evoting-contracts-deployer
+    environment:
+      - GANACHE_HOST=ganache
+      - GANACHE_PORT=7545
+      - CLIENT_UTILS_DIR=/client-utils
+    volumes:
+      - "./Blockchain based E-voting system using Facial Recgonition/client/src/utils:/client-utils"
+    depends_on:
+      - ganache
+    networks:
+      - evoting-network
+
+  server:
+    build:
+      context: "./Blockchain based E-voting system using Facial Recgonition/server"
+      dockerfile: Dockerfile
+    container_name: evoting-server
+    restart: unless-stopped
+    environment:
+      - PORT=1322
+      - MONGO_URL=mongodb://mongodb:27017/e_voting_system
+      - EMAIL=yreddy00077@gmail.com
+      - EMAILPASSWORD=jxch mhjm kkip jpeh
+    ports:
+      - "1322:1322"
+    depends_on:
+      - mongodb
+    networks:
+      - evoting-network
+
+  client:
+    build:
+      context: "./Blockchain based E-voting system using Facial Recgonition/client"
+      dockerfile: Dockerfile
+    container_name: evoting-client
+    restart: unless-stopped
+    environment:
+      - PORT=3000
+      - WDS_SOCKET_PORT=0
+      - WATCHPACK_POLLING=true
+    ports:
+      - "3000:3000"
+    depends_on:
+      - server
+    networks:
+      - evoting-network
+
+volumes:
+  mongo_data:
+
+networks:
+  evoting-network:
+    driver: bridge

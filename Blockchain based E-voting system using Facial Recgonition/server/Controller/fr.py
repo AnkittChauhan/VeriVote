@@ -57,4 +57,4 @@ cv2.destroyAllWindows()
 print("Resources released and windows closed. Proceeding to next step.")
 
 # Redirect to login page
-webbrowser.open("https://localhost:3000/login")
+webbrowser.open("http://localhost:3000/login")
