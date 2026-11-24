@@ -1,0 +1,90 @@
+# ==============================================================================
+# Comprehensive .gitignore for Blockchain-Based E-Voting System
+# ==============================================================================
+
+# --- Environment Variables & Secrets ---
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# --- Python & Virtual Environments ---
+venv/
+.venv/
+env/
+ENV/
+**/venv/
+**/.venv/
+**/env/
+**/ENV/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+*.whl
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# --- Node.js & Frontend/Backend Dependencies ---
+node_modules/
+**/node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+.pnp
+.pnp.js
+coverage/
+**/coverage/
+
+# --- Smart Contracts & Blockchain Build Artifacts ---
+/smart_contract/build/
+**/smart_contract/build/
+.secret
+**/.secret
+
+# --- Biometric Dataset / Runtime Face Images ---
+**/server/Faces/*
+!**/server/Faces/.gitkeep
+
+# --- OS Metadata & Temporary Files ---
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+**/.DS_Store
+**/Thumbs.db
+
+# --- IDEs & Code Editors ---
+.idea/
+**/.idea/
+.vscode/*
+!**/.vscode/extensions.json
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*.bak
