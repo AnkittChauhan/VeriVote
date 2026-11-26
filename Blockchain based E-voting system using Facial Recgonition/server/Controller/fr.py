@@ -4,13 +4,32 @@ import numpy as np
 import webbrowser
 from encoded import encoded_face_train, classNames
 
-cap = cv2.VideoCapture(0)  # Adjust 0 or 1 according to your camera input
+import time
+
+# Use native macOS AVFoundation camera backend
+cap = cv2.VideoCapture(0, cv2.CAP_AVFOUNDATION)
+
+# If not opened immediately, wait briefly in case macOS is prompting for camera authorization
+if not cap.isOpened():
+    for _ in range(5):
+        time.sleep(1)
+        cap = cv2.VideoCapture(0, cv2.CAP_AVFOUNDATION)
+        if cap.isOpened():
+            break
+
+if not cap.isOpened():
+    print("Error: Could not open video device / camera.")
+    print("Please grant Camera access in: System Settings -> Privacy & Security -> Camera -> enable Terminal")
+    print("RESULT:No face detected")
+    exit(1)
+
 cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1024)
 cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 768)
 
 flag = 0
 ans = []
 index = 0
+most_common_face = "No face detected"
 
 while True:
     index += 1
@@ -55,6 +74,10 @@ while True:
 cap.release()
 cv2.destroyAllWindows()
 print("Resources released and windows closed. Proceeding to next step.")
+print(f"RESULT:{most_common_face}")
 
 # Redirect to login page
-webbrowser.open("http://localhost:3000/login")
+try:
+    webbrowser.open("http://localhost:3000/login")
+except Exception:
+    pass

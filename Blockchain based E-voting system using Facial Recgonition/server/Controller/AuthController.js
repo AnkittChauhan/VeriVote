@@ -310,17 +310,45 @@ const sendMail = async (mailContent, mailSubject, user) => {
 export const a = {
   sc: async (req, res) => {
     const filePath = path.resolve(process.cwd(), "Controller", "fr.py");
-    PythonShell.run(filePath, null, function (err, result) {
-      // console.log(result);
-      // console.log("Error : ");
-      // console.log(err);
-      // console.log("Python script finished");
+    const venvPython = path.resolve(process.cwd(), "venv-mac", "bin", "python");
+    const pythonPath = fs.existsSync(venvPython) ? venvPython : "python3";
+    const options = {
+      pythonPath: pythonPath,
+    };
+
+    PythonShell.run(filePath, options, function (err, result) {
       if (err) {
+        console.error("PythonShell Error:", err);
         return res.status(500).send("Error While Running Python");
       }
 
       if (result) {
-        return res.status(201).send(result);
+        let matchedUser = null;
+        if (Array.isArray(result)) {
+          for (const line of result) {
+            if (line.startsWith("RESULT:")) {
+              matchedUser = line.replace("RESULT:", "").trim();
+              break;
+            }
+          }
+          if (!matchedUser) {
+            for (const line of result) {
+              const match = line.match(/Most common detected face:\s*([^\s]+)/);
+              if (match) {
+                matchedUser = match[1];
+                break;
+              }
+            }
+          }
+        } else if (typeof result === "string") {
+          matchedUser = result.trim();
+        }
+
+        if (matchedUser && matchedUser !== "No face detected") {
+          return res.status(201).send(matchedUser);
+        } else {
+          return res.status(500).send("No face Match Found");
+        }
       } else {
         return res.status(500).send("No face Match Found");
       }

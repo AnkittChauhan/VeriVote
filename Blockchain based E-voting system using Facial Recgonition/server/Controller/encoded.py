@@ -5,53 +5,54 @@ import numpy as np
 
 base_dir = os.path.dirname(os.path.abspath(__file__))
 path = os.path.abspath(os.path.join(base_dir, "..", "Faces"))
-# dynamically resolved Faces directory
 print(f"Path: {path}")
+
+classNames = []
+encoded_face_train = []
 
 if not os.path.exists(path):
     print(f"Directory {path} does not exist.")
 else:
-    classNames = [os.path.splitext(file)[0] for file in os.listdir(path) if os.path.isfile(os.path.join(path, file))]
-    print(f"Class names: {classNames}")
-
-    images = []
-    for file in os.listdir(path):
-        file_path = os.path.join(path, file)
-        img = cv2.imread(file_path)
-        if img is not None:
-            images.append(img)
-        else:
-            print(f"Failed to load image: {file_path}")
-
-    def findEncodings(images):
-        encodeList = []
-        for img in images:
-            try:
-                print(f"Processing image of shape: {img.shape} and dtype: {img.dtype}")
-
-                if img.shape[0] > 1000 or img.shape[1] > 1000:
-                    img = cv2.resize(img, (1000, int(img.shape[0] * 1000 / img.shape[1])))
-
-                # Save and reload the image to ensure it's in the correct format
-                temp_path = os.path.join(path, 'temp.jpg')
-                cv2.imwrite(temp_path, img)
-                img_reloaded = cv2.imread(temp_path)
-
-                img_rgb = cv2.cvtColor(img_reloaded, cv2.COLOR_BGR2RGB)
-
-                print(f"Converted image format: {img_rgb.shape}, dtype: {img_rgb.dtype}")
-
-                encodings = face_recognition.face_encodings(img_rgb)
-                if encodings:
-                    encoded_face = encodings[0]
-                    encodeList.append(encoded_face)
-                else:
-                    print(f"No faces found in the image of shape: {img_rgb.shape} and dtype: {img_rgb.dtype}")
-            except Exception as e:
-                print(f"Error processing image: {e}")
-        return encodeList
-
-    encoded_face_train = findEncodings(images)
-    print(f"Number of faces encoded: {len(encoded_face_train)}")
-    #This file changes the large size images to small size and also converts accordingly to rgb format.
+    valid_extensions = ('.jpg', '.jpeg', '.png', '.webp')
     
+    for file in sorted(os.listdir(path)):
+        # Ignore hidden files, temporary files, and non-image files
+        if file.startswith('.') or file.lower() == 'temp.jpg':
+            continue
+        
+        file_path = os.path.join(path, file)
+        if not os.path.isfile(file_path):
+            continue
+        
+        ext = os.path.splitext(file)[1].lower()
+        if ext not in valid_extensions:
+            continue
+        
+        img = cv2.imread(file_path)
+        if img is None:
+            print(f"Failed to load image: {file_path}")
+            continue
+        
+        username = os.path.splitext(file)[0]
+        try:
+            print(f"Processing image for '{username}' (shape: {img.shape})")
+            
+            # Resize large images for performance and stability
+            if img.shape[0] > 1000 or img.shape[1] > 1000:
+                scale = 1000 / max(img.shape[0], img.shape[1])
+                img = cv2.resize(img, (int(img.shape[1] * scale), int(img.shape[0] * scale)))
+            
+            img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+            encodings = face_recognition.face_encodings(img_rgb)
+            
+            if encodings:
+                encoded_face_train.append(encodings[0])
+                classNames.append(username)
+                print(f"Encoded face for: {username}")
+            else:
+                print(f"No faces found in image for: {username}")
+        except Exception as e:
+            print(f"Error processing image for {username}: {e}")
+
+    print(f"Class names ({len(classNames)}): {classNames}")
+    print(f"Number of faces encoded: {len(encoded_face_train)}")
