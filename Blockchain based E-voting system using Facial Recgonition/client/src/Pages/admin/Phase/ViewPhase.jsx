@@ -35,11 +35,14 @@ const ViewPhase = () => {
 
   useEffect(() => {
     async function getData() {
-      let link = serverLink + "/elections";
-      let res = await axios.get(link);
-      let tmp = res.data;
-      console.log(tmp);
-      setData(tmp);
+      try {
+        let link = serverLink + "elections";
+        let res = await axios.get(link);
+        let tmp = res.data;
+        setData(tmp);
+      } catch (err) {
+        console.error("Error loading elections phase list:", err);
+      }
     }
     getData();
   }, []);

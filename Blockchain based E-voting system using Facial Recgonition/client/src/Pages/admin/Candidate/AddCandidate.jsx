@@ -1,5 +1,5 @@
 import * as React from "react";
-import { TextField, Button, Typography, Box, Grid, Paper } from "@mui/material";
+import { TextField, Button, Typography, Box, Grid, Paper, Alert } from "@mui/material";
 import DatePicker from "../../../Components/Form/DatePicker";
 import ContentHeader from "../../../Components/ContentHeader";
 import InputField from "../../../Components/Form/InputField";
@@ -7,6 +7,7 @@ import { ErrorMessage } from "../../../Components/Form/ErrorMessage";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import axios from "axios";
+import { serverLink } from "../../../Data/Variables";
 
 export default function AddCandidate() {
   const today = new Date();
@@ -14,17 +15,40 @@ export default function AddCandidate() {
     today.getFullYear() + "-" + (today.getMonth() + 1) + "-" + today.getDate();
   const navigate = useNavigate();
   const [join, setJoin] = useState(2000);
+  const [errorMsg, setErrorMsg] = useState("");
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const username = e.target.username.value;
-    const firstName = e.target.fname.value;
-    const lastName = e.target.lname.value;
-    const dob = e.target.dob.value;
-    const qualification = e.target.qualification.value;
-    console.log(join);
-    const location = e.target.location.value;
-    const description = e.target.description.value;
+    setErrorMsg("");
+    const username = e.target.username?.value?.trim();
+    const firstName = e.target.fname?.value?.trim();
+    const lastName = e.target.lname?.value?.trim();
+    const dob = e.target.dob?.value;
+    const qualification = e.target.qualification?.value?.trim();
+    const location = e.target.location?.value?.trim();
+    const description = e.target.description?.value?.trim();
+
+    if (!username) {
+      setErrorMsg("Candidate username is required.");
+      return;
+    }
+    if (!firstName) {
+      setErrorMsg("First name is required.");
+      return;
+    }
+    if (!dob) {
+      setErrorMsg("Date of Birth is required.");
+      return;
+    }
+    if (!qualification) {
+      setErrorMsg("Qualification is required.");
+      return;
+    }
+    if (!location) {
+      setErrorMsg("Location is required.");
+      return;
+    }
+
     const data = {
       username,
       firstName,
@@ -37,12 +61,23 @@ export default function AddCandidate() {
     };
 
     axios
-      .post("http://localhost:1322/api/auth/candidate/register", data)
+      .post(serverLink + "candidate/register", data)
       .then((res) => {
         console.log(res.status);
         if (res.status === 201) {
           navigate("/admin/candidate");
+        } else {
+          setErrorMsg(typeof res.data === "string" ? res.data : "Failed to register candidate.");
         }
+      })
+      .catch((err) => {
+        console.error("Candidate creation error:", err);
+        const msg =
+          (typeof err.response?.data === "string"
+            ? err.response?.data
+            : err.response?.data?.message) ||
+          "Network error or backend unavailable. Please try again.";
+        setErrorMsg(msg);
       });
   };
 
@@ -56,6 +91,11 @@ export default function AddCandidate() {
               <Typography variant="h6" align="center" margin="dense">
                 Add Candidate
               </Typography>
+              {errorMsg && (
+                <Box mt={2}>
+                  <Alert severity="error">{errorMsg}</Alert>
+                </Box>
+              )}
               <Grid container pt={3} spacing={3}>
                 <Grid item xs={12} sm={12}>
                   <InputField

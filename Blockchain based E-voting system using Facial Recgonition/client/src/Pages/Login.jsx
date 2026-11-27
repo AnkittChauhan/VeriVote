@@ -25,6 +25,7 @@ const Login = () => {
     useContext(TransactionContext);
 
   const [election, setElection] = useState({});
+  const [voterUsername, setVoterUsername] = useState(data?.user_username || "");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionStatus, setSubmissionStatus] = useState("");
@@ -68,12 +69,18 @@ const Login = () => {
       return;
     }
 
+    const activeUsername = data?.user_username || voterUsername;
+    if (!activeUsername) {
+      setErrorNotice("Please enter your registered voter username.");
+      return;
+    }
+
     setIsSubmitting(true);
     setErrorNotice("");
     setSubmissionStatus("Verifying credentials against institutional directory...");
 
     const tmp = {
-      username: data.user_username,
+      username: activeUsername,
       password: password,
     };
 
@@ -110,7 +117,7 @@ const Login = () => {
           setSuccessReceipt({
             electionName: election.name || data.election_id,
             candidateName: data.candidate_username,
-            voterUsername: data.user_username,
+            voterUsername: activeUsername,
             txHash: trans.txHash || "0x" + Math.random().toString(16).slice(2, 42),
             timestamp: new Date().toLocaleTimeString(),
           });
@@ -265,10 +272,17 @@ const Login = () => {
           </div>
 
           <div className="text-right">
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 border border-emerald-400/50 text-emerald-300">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              <span>Biometric Matched</span>
-            </span>
+            {data?.user_username ? (
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 border border-emerald-400/50 text-emerald-300">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <span>Biometric Matched</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/20 border border-cyan-400/50 text-cyan-300">
+                <CheckCircle2 className="w-4 h-4 text-cyan-400" />
+                <span>Direct Verification</span>
+              </span>
+            )}
           </div>
         </div>
 
@@ -285,21 +299,33 @@ const Login = () => {
 
         {/* Credential Form */}
         <form onSubmit={handleSubmit} className="space-y-5">
-          {/* Authenticated Username (Readonly) */}
+          {/* Authenticated / Voter Username */}
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-slate-200 flex items-center justify-between">
               <span>Verified Voter Username</span>
-              <span className="text-[11px] text-cyan-300 flex items-center gap-1 font-mono font-bold">
-                <Fingerprint className="w-3.5 h-3.5 text-cyan-400" /> 128-d Vector Verified
-              </span>
+              {data?.user_username ? (
+                <span className="text-[11px] text-cyan-300 flex items-center gap-1 font-mono font-bold">
+                  <Fingerprint className="w-3.5 h-3.5 text-cyan-400" /> 128-d Vector Verified
+                </span>
+              ) : (
+                <span className="text-[11px] text-amber-300 flex items-center gap-1 font-mono font-bold">
+                  Manual Username Entry
+                </span>
+              )}
             </label>
             <input
               type="text"
               name="username"
-              value={data.user_username || ""}
-              readOnly
-              disabled
-              className="w-full px-4 py-2.5 rounded-xl text-xs font-mono font-bold bg-slate-950 border border-slate-750 text-slate-200 cursor-not-allowed select-none"
+              value={voterUsername}
+              onChange={(e) => setVoterUsername(e.target.value)}
+              readOnly={!!data?.user_username}
+              disabled={!!data?.user_username}
+              placeholder="Enter your registered voter username (e.g. ankit)"
+              className={`w-full px-4 py-2.5 rounded-xl text-xs font-mono font-bold bg-slate-950 border border-slate-750 text-slate-200 ${
+                data?.user_username
+                  ? "cursor-not-allowed select-none"
+                  : "focus:border-cyan-400 focus:outline-none"
+              }`}
             />
           </div>
 

@@ -2,10 +2,14 @@ import { PythonShell } from "python-shell";
 import multer from "multer";
 import fs from "fs";
 import path from "path";
+import { fileURLToPath } from "url";
 import User from "../Models/User.js";
 import Election from "../Models/Election.js";
 import Candidate from "../Models/Candidate.js";
 import nodemailer from "nodemailer";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 var storage = multer.diskStorage({
   destination: function (req, file, cb) {
     cb(null, "Faces");
@@ -183,28 +187,51 @@ export const candidateRegister = {
 
 export const candidates = {
   getCandidates: async (req, res) => {
-    const data = await Candidate.find();
-    return res.status(201).send(data);
+    try {
+      const data = await Candidate.find();
+      return res.status(201).send(data);
+    } catch (e) {
+      return res.status(500).send("Error fetching candidates: " + e.message);
+    }
   },
   register: async (req, res) => {
-    const candidate = await Candidate.create({
-      username: req.body.username,
-      firstName: req.body.firstName,
-      lastName: req.body.lastName,
-      dob: req.body.dob,
-      qualification: req.body.qualification,
-      join: req.body.join,
-      location: req.body.location,
-      description: req.body.description,
-    });
-    return res.status(201).send("Candidate Added");
+    try {
+      if (!req.body.username) {
+        return res.status(400).send("Username is required.");
+      }
+      const existing = await Candidate.findOne({ username: req.body.username });
+      if (existing) {
+        return res
+          .status(409)
+          .send(`Candidate with username '${req.body.username}' already exists.`);
+      }
+
+      const candidate = await Candidate.create({
+        username: req.body.username,
+        firstName: req.body.firstName,
+        lastName: req.body.lastName,
+        dob: req.body.dob,
+        qualification: req.body.qualification,
+        join: req.body.join,
+        location: req.body.location,
+        description: req.body.description,
+      });
+      return res.status(201).send("Candidate Added");
+    } catch (err) {
+      console.error("Candidate creation error:", err);
+      return res.status(500).send("Candidate registration failed: " + (err.message || err));
+    }
   },
   getCandidate: async (req, res) => {
-    const data = await Candidate.findOne({ username: req.params.username });
-    if (data == null) {
-      return res.status(500).send("Candidate Not Found");
+    try {
+      const data = await Candidate.findOne({ username: req.params.username });
+      if (data == null) {
+        return res.status(404).send("Candidate Not Found");
+      }
+      return res.status(201).send(data);
+    } catch (e) {
+      return res.status(500).send("Error");
     }
-    return res.status(201).send(data);
   },
   delete: async (req, res) => {
     try {
@@ -239,13 +266,25 @@ export const elections = {
   },
   register: async (req, res) => {
     try {
+      if (!req.body.name) {
+        return res.status(400).send("Election name is required.");
+      }
+      const existing = await Election.findOne({ name: req.body.name });
+      if (existing) {
+        return res
+          .status(409)
+          .send(`Election with name '${req.body.name}' already exists.`);
+      }
+
       const newElection = await Election.create({
         name: req.body.name,
-        candidates: req.body.candidates,
+        candidates: req.body.candidates || [],
+        currentPhase: req.body.currentPhase || "voting",
       });
       return res.status(201).send("Election Successfully Added");
     } catch (e) {
-      return res.status(500).send("Internal Error" + e);
+      console.error("Election creation error:", e);
+      return res.status(500).send("Internal Error: " + (e.message || e));
     }
   },
   getElection: async (req, res) => {
@@ -309,50 +348,175 @@ const sendMail = async (mailContent, mailSubject, user) => {
 
 export const a = {
   sc: async (req, res) => {
-    const filePath = path.resolve(process.cwd(), "Controller", "fr.py");
-    const venvPython = path.resolve(process.cwd(), "venv-mac", "bin", "python");
-    const pythonPath = fs.existsSync(venvPython) ? venvPython : "python3";
-    const options = {
-      pythonPath: pythonPath,
-    };
+    try {
+      const serverDir = path.resolve(__dirname, "..");
+      let pythonPath = "python3";
 
-    PythonShell.run(filePath, options, function (err, result) {
-      if (err) {
-        console.error("PythonShell Error:", err);
-        return res.status(500).send("Error While Running Python");
+      if (process.platform === "darwin") {
+        const macCandidates = [
+          path.resolve(serverDir, "venv-mac", "bin", "python3"),
+          path.resolve(serverDir, "venv-mac", "bin", "python"),
+          path.resolve(serverDir, "venv", "bin", "python3"),
+          path.resolve(serverDir, "venv", "bin", "python"),
+          "/opt/homebrew/bin/python3",
+          "/usr/local/bin/python3",
+        ];
+        for (const p of macCandidates) {
+          if (fs.existsSync(p)) {
+            pythonPath = p;
+            break;
+          }
+        }
+      } else if (process.platform === "win32") {
+        const winCandidates = [
+          path.resolve(serverDir, "venv", "Scripts", "python.exe"),
+          path.resolve(serverDir, "venv-mac", "Scripts", "python.exe"),
+          "python",
+        ];
+        for (const p of winCandidates) {
+          if (fs.existsSync(p)) {
+            pythonPath = p;
+            break;
+          }
+        }
+      } else {
+        // Linux / Docker container runtime
+        const linuxCandidates = [
+          path.resolve(serverDir, "venv", "bin", "python3"),
+          path.resolve(serverDir, "venv", "bin", "python"),
+          "/usr/bin/python3",
+          "/usr/local/bin/python3",
+        ];
+        for (const p of linuxCandidates) {
+          if (fs.existsSync(p)) {
+            pythonPath = p;
+            break;
+          }
+        }
       }
 
-      if (result) {
+      const options = {
+        pythonPath: pythonPath,
+        scriptPath: __dirname,
+      };
+
+      const shell = new PythonShell("fr.py", options);
+      let responded = false;
+      let outputLines = [];
+
+      // Protect against unhandled child_process error events which crash Node
+      shell.on("error", function (err) {
+        console.error("PythonShell process error:", err);
+        if (!responded) {
+          responded = true;
+          const errStr = (err.message || "") + " " + (err.stack || "");
+          if (
+            errStr.includes("Camera access has been denied") ||
+            errStr.includes("Could not open video device") ||
+            errStr.includes("tccutil")
+          ) {
+            return res
+              .status(403)
+              .send(
+                "Camera access denied. Please grant Camera permission in macOS System Settings > Privacy & Security > Camera."
+              );
+          }
+          if (
+            errStr.includes("No module named 'cv2'") ||
+            errStr.includes("No module named 'face_recognition'")
+          ) {
+            return res
+              .status(500)
+              .send(
+                "Python biometric dependencies (OpenCV/face_recognition) not found in this environment. Run the backend directly on host macOS with venv-mac or disable biometric recognition in client/src/Data/Variables.jsx."
+              );
+          }
+          return res
+            .status(500)
+            .send("Biometric verification error: " + (err.message || "Failed to execute Python process"));
+        }
+      });
+
+      shell.on("message", function (message) {
+        outputLines.push(message);
+      });
+
+      shell.end(function (err) {
+        if (responded) return;
+        responded = true;
+
+        if (err) {
+          console.error("PythonShell End Error:", err);
+          const errStr = (err.message || "") + " " + (err.stack || "");
+          if (
+            errStr.includes("Camera access has been denied") ||
+            errStr.includes("Could not open video device") ||
+            errStr.includes("tccutil")
+          ) {
+            return res
+              .status(403)
+              .send(
+                "Camera access denied. Please grant Camera permission in macOS System Settings > Privacy & Security > Camera for the application running the server (e.g., Terminal, VS Code, iTerm)."
+              );
+          }
+          if (
+            errStr.includes("No module named 'cv2'") ||
+            errStr.includes("No module named 'face_recognition'")
+          ) {
+            return res
+              .status(500)
+              .send(
+                "Python biometric dependencies (OpenCV/face_recognition) not found in this container environment. Run the backend directly on host macOS with venv-mac or set isFaceRecognitionEnable = false in client/src/Data/Variables.jsx."
+              );
+          }
+          return res
+            .status(500)
+            .send("Biometric verification error: " + (err.message || "Failed to execute Python recognition script"));
+        }
+
         let matchedUser = null;
-        if (Array.isArray(result)) {
-          for (const line of result) {
-            if (line.startsWith("RESULT:")) {
-              matchedUser = line.replace("RESULT:", "").trim();
+        for (const line of outputLines) {
+          if (line.startsWith("RESULT:")) {
+            matchedUser = line.replace("RESULT:", "").trim();
+            break;
+          }
+        }
+        if (!matchedUser) {
+          for (const line of outputLines) {
+            const match = line.match(/Most common detected face:\s*([^\s]+)/);
+            if (match) {
+              matchedUser = match[1];
               break;
             }
           }
-          if (!matchedUser) {
-            for (const line of result) {
-              const match = line.match(/Most common detected face:\s*([^\s]+)/);
-              if (match) {
-                matchedUser = match[1];
-                break;
-              }
-            }
-          }
-        } else if (typeof result === "string") {
-          matchedUser = result.trim();
+        }
+
+        if (matchedUser === "ERROR_CAMERA_ACCESS_DENIED") {
+          return res
+            .status(403)
+            .send(
+              "Camera access denied or webcam not detected. Please grant Camera permission in macOS System Settings > Privacy & Security > Camera for your Terminal / IDE."
+            );
+        }
+
+        if (matchedUser === "ERROR_NO_REGISTERED_FACES") {
+          return res
+            .status(400)
+            .send("No registered voter facial profiles found. Please register a voter profile first.");
         }
 
         if (matchedUser && matchedUser !== "No face detected") {
           return res.status(201).send(matchedUser);
         } else {
-          return res.status(500).send("No face Match Found");
+          return res
+            .status(404)
+            .send("No face Match Found. Please position your face clearly in front of the webcam.");
         }
-      } else {
-        return res.status(500).send("No face Match Found");
-      }
-    });
+      });
+    } catch (outerErr) {
+      console.error("Controller Error:", outerErr);
+      return res.status(500).send("Biometric Server Error: " + (outerErr.message || outerErr));
+    }
   },
 };
 

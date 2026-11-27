@@ -1,27 +1,56 @@
+import sys
+import time
 import cv2
 import face_recognition
 import numpy as np
-import webbrowser
 from encoded import encoded_face_train, classNames
 
-import time
+if not encoded_face_train or len(encoded_face_train) == 0:
+    print("Error: No facial profiles available in training set.")
+    print("RESULT:ERROR_NO_REGISTERED_FACES")
+    sys.exit(0)
 
-# Use native macOS AVFoundation camera backend
-cap = cv2.VideoCapture(0, cv2.CAP_AVFOUNDATION)
+def initialize_camera():
+    # Attempt macOS AVFoundation backend for common camera indices (0, 1)
+    for idx in [0, 1]:
+        try:
+            test_cap = cv2.VideoCapture(idx, cv2.CAP_AVFOUNDATION)
+            if test_cap.isOpened():
+                return test_cap
+            test_cap.release()
+        except Exception:
+            pass
 
-# If not opened immediately, wait briefly in case macOS is prompting for camera authorization
-if not cap.isOpened():
-    for _ in range(5):
-        time.sleep(1)
-        cap = cv2.VideoCapture(0, cv2.CAP_AVFOUNDATION)
-        if cap.isOpened():
-            break
+    # Give macOS a short moment if user is being prompted for permission
+    for _ in range(3):
+        time.sleep(0.5)
+        try:
+            test_cap = cv2.VideoCapture(0, cv2.CAP_AVFOUNDATION)
+            if test_cap.isOpened():
+                return test_cap
+            test_cap.release()
+        except Exception:
+            pass
 
-if not cap.isOpened():
+    # Fallback to default backend for indices 0 and 1
+    for idx in [0, 1]:
+        try:
+            test_cap = cv2.VideoCapture(idx)
+            if test_cap.isOpened():
+                return test_cap
+            test_cap.release()
+        except Exception:
+            pass
+
+    return None
+
+cap = initialize_camera()
+
+if cap is None or not cap.isOpened():
     print("Error: Could not open video device / camera.")
-    print("Please grant Camera access in: System Settings -> Privacy & Security -> Camera -> enable Terminal")
-    print("RESULT:No face detected")
-    exit(1)
+    print("Please grant Camera access in: System Settings -> Privacy & Security -> Camera")
+    print("RESULT:ERROR_CAMERA_ACCESS_DENIED")
+    sys.exit(0)
 
 cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1024)
 cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 768)
@@ -33,7 +62,7 @@ most_common_face = "No face detected"
 
 while True:
     index += 1
-    if index == 500:  # Change according to your need
+    if index == 500:  # Frame threshold timeout
         print("Frame limit reached")
         break
     
@@ -75,9 +104,3 @@ cap.release()
 cv2.destroyAllWindows()
 print("Resources released and windows closed. Proceeding to next step.")
 print(f"RESULT:{most_common_face}")
-
-# Redirect to login page
-try:
-    webbrowser.open("http://localhost:3000/login")
-except Exception:
-    pass

@@ -62,8 +62,10 @@ const CandidateLayout = (props) => {
       } catch (err) {
         console.error("Biometric detection error:", err);
         const errMessage =
-          err.response?.data ||
-          "Camera access or facial recognition match failed. Please ensure lighting is adequate.";
+          (typeof err.response?.data === "string"
+            ? err.response?.data
+            : err.response?.data?.message) ||
+          "Camera access or facial recognition match failed. Please ensure camera access is authorized and lighting is adequate.";
         setErrorMsg(String(errMessage));
         setLoading(false);
       }

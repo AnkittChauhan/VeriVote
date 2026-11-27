@@ -25,12 +25,15 @@ const EditPhase = () => {
 
   useEffect(() => {
     async function getData() {
-      let link = serverLink + "/election/" + id;
-      let res = await axios.get(link);
-      let tmp = res.data;
-      setData(tmp);
-      console.log(tmp);
-      setCandidates(tmp.candidates);
+      try {
+        let link = serverLink + "election/" + id;
+        let res = await axios.get(link);
+        let tmp = res.data;
+        setData(tmp);
+        setCandidates(tmp?.candidates || []);
+      } catch (err) {
+        console.error("Error loading election for phase edit:", err);
+      }
     }
     getData();
   }, [id]);
