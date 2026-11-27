@@ -42,6 +42,10 @@ services:
       dockerfile: Dockerfile
     container_name: evoting-server
     restart: unless-stopped
+    command: ["npm", "run", "dev"]
+    volumes:
+      - "./Blockchain based E-voting system using Facial Recgonition/server:/app"
+      - /app/node_modules
     environment:
       - PORT=1322
       - MONGO_URL=mongodb://mongodb:27017/e_voting_system
@@ -60,10 +64,12 @@ services:
       dockerfile: Dockerfile
     container_name: evoting-client
     restart: unless-stopped
+    volumes:
+      - "./Blockchain based E-voting system using Facial Recgonition/client:/app"
+      - /app/node_modules
     environment:
       - PORT=3000
-      - WDS_SOCKET_PORT=0
-      - WATCHPACK_POLLING=true
+      - CHOKIDAR_USEPOLLING=true
     ports:
       - "3000:3000"
     depends_on:
