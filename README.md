@@ -1,190 +1,180 @@
-# 🗳️ Blockchain-Based E-Voting System using Facial Recognition
+# 🗳️ VeriVote: Blockchain-Based E-Voting System using Facial Recognition
 
-In a digital age where election integrity and voter verification are more critical than ever, this project presents a secure and efficient **web-based e-voting application**. It leverages **blockchain technology** for transparent vote recording and **facial recognition** for real-time voter authentication—ensuring that each vote is legitimate, tamper-proof, and verifiable.
+In a digital age where election integrity and voter verification are paramount, **VeriVote** presents a decentralized, secure, and verifiable **e-voting platform**. It combines **Ethereum blockchain smart contracts** for immutable vote casting with **AI-powered facial recognition** for biometric identity verification—ensuring each vote is legitimate, tamper-proof, and audit-ready.
 
-The backend is powered by **MongoDB**, structured into three primary collections:
-- `users`: stores voter data and facial encodings
-- `candidates`: stores information about registered candidates
-- `elections`: tracks active and historical election details
-
-This system is ideal for organizations or institutions looking to implement reliable, technology-driven election processes.
+The database is powered by **MongoDB** with three primary collections:
+- `users`: Voter registration profiles and 128-dimensional facial biometric encodings.
+- `candidates`: Registered candidates, party affiliations, and election associations.
+- `elections`: Active and historical election schedules, candidate rosters, and voter turnout records.
 
 📄 **[Read the Official Project Report](https://docs.google.com/document/d/1k7lf8o5dhVp0AC389TcDwiigGQ0nUTjB/edit?usp=sharing&ouid=115487462551101368253&rtpof=true&sd=true)**
 
 ---
 
-## 📁 Project Structure
-
-The repository is organized into modular components to separate concerns across client, server, and smart contract logic:
+## 📁 Repository Structure
 
 ```
 Blockchain-Based-E-Voting-System-using-Facial-Recognition/
-│
-├── client/                 # Frontend (React or similar) for voter interaction
-├── server/                 # Backend (Node.js or Python) for authentication, facial recognition, and API logic
-├── smart_contract/         # Solidity smart contracts to manage blockchain-based voting logic
-│
-├── dlib-*.whl              # Dlib wheel file for facial recognition support (Windows specific)
-├── package.json            # Project dependencies and scripts (likely for Node.js environment)
-├── readme.md               # Project documentation
+├── docker-compose.yml                                  # Root Docker Compose orchestrating all services
+├── Blockchain based E-voting system using Facial Recgonition/
+│   ├── client/                                         # Frontend SPA (Vite + React 18 + Tailwind CSS v4)
+│   │   ├── src/
+│   │   │   ├── Components/                             # Reusable UI & Layout components
+│   │   │   ├── Pages/                                  # Voter & Admin view pages
+│   │   │   ├── Routes/                                 # App routing definitions
+│   │   │   └── utils/                                  # Smart contract ABIs, addresses & Web3 helpers
+│   │   ├── vite.config.mjs                             # Vite configuration with Docker HMR polling
+│   │   └── Dockerfile                                  # Multi-stage Client container definition
+│   │
+│   ├── server/                                         # Backend REST API (Node.js ES Modules + Express)
+│   │   ├── Controller/                                 # Auth, Voting, and Python biometric runners
+│   │   ├── Models/                                     # Mongoose schemas (User, Candidate, Election)
+│   │   ├── Routes/                                     # Express route endpoints
+│   │   ├── Faces/                                      # Biometric sample storage
+│   │   └── Dockerfile                                  # Debian-based runtime with Python3 & numpy
+│   │
+│   └── smart_contract/                                 # Ethereum Solidity Contracts (Truffle & Ganache)
+│       ├── contracts/                                  # Voting smart contract sources (.sol)
+│       ├── migrations/                                 # Truffle deployment scripts
+│       └── Dockerfile                                  # Automated contract compiler & Ganache deployer
 ```
 
-### 🔍 Folder Descriptions
+---
 
-- **`client/`**:  
-  Houses the frontend code for the voting interface, user registration, login, and candidate selection.
+## 🐳 Quick Start with Docker (Recommended)
 
-- **`server/`**:  
-  Backend server logic, including user authentication, facial recognition, database interactions, and communication with the blockchain.
+The entire ecosystem (MongoDB, Ganache blockchain, contract compilation/auto-deployment, Node backend API, and Vite frontend with live auto-reloading) runs in a single orchestrated Docker Compose environment.
 
-- **`smart_contract/`**:  
-  Contains the smart contract(s) written in Solidity, deployed to a local or public Ethereum-compatible blockchain for secure and verifiable voting.
-
-- **`dlib-*.whl`**:  
-  Pre-built binary of the Dlib library for Windows, used for facial recognition.
-
-- **`package.json`**:  
-  Defines Node.js project metadata, dependencies, and scripts (if Node.js is used).
+### Prerequisites
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (macOS, Linux, or Windows) installed and running.
 
 ---
 
-## ▶️ How to Run
+### 1. Start All Services
 
-Follow the steps below to install, configure, and run the **Blockchain-Based E-Voting System using Facial Recognition**.
-
----
-
-### 🧩 Installation and Setup
-
-#### 📦 MongoDB Configuration
-1. Open `/server/.env` and add your MongoDB connection URL on **line 2**.
-2. Database collections (`users`, `candidates`, `elections`) will be automatically managed via the schema files in `/server/Models`.
-
-#### 📧 Third-Party Email Verification
-1. Register your email application (e.g., with Gmail).
-2. Generate an **app-specific password** using Google Support.
-3. Add your email credentials (EMAIL, PASSWORD) to `/server/.env`.
-
----
-
-### 🔗 Blockchain & Smart Contract Setup
-
-#### 🪙 Ganache (Local Blockchain)
-1. Install [Ganache](https://trufflesuite.com/ganache/).
-2. Open it to access 10 free Ethereum accounts, each funded with 100 ETH.
-3. Link Ganache to `/smart_contract/truffle-config.js` to sync accounts.
-
-#### 🦊 MetaMask (Browser Extension)
-1. Install [MetaMask](https://metamask.io/) for Chrome.
-2. Import an account using the private keys provided by Ganache.
-3. Use this for managing transactions during contract interaction.
-
-#### ⚒️ Compile & Deploy Smart Contract
-```bash
-cd smart_contract
-npm install -g truffle      # Skip if already installed
-truffle compile
-truffle migrate
-```
-4. After deployment:
-   - Copy the deployed contract **address** to `client/utils/Constant.js`.
-   - Copy the `Transaction.json` ABI file from `smart_contract/build/contracts/` to `client/utils/Transaction.json`.
-
----
-
-### 🧠 Facial Recognition Setup
-
-#### 🐍 Python Environment
-Install the required packages:
+From the root directory of the repository, run:
 
 ```bash
-pip install opencv-python numpy os face_recognition
+docker compose up --build -d
 ```
 
-> If you face issues installing `face_recognition`, try manually installing `dlib` using:
-```bash
-pip install dlib-19.24.99-cp312-cp312-win_amd64.whl
-```
-> Still having issues? Try **downgrading `numpy`** to a compatible version.
-
-#### 📸 Image Encoding
-1. Add user images to the `/Face/` directory.
-2. Ensure the image filenames match corresponding usernames.
-3. In `/server/Controller/encoded.py`, update **line 6** to specify the correct photo directory.
+> **Note:** The `contracts-deployer` container will automatically wait for Ganache to become healthy, compile and deploy the Solidity smart contracts, and sync the deployed contract addresses and ABI artifacts directly into `client/src/utils/`.
 
 ---
 
-### 🚀 Running the Web Application
+### 2. Service Endpoints
 
-#### Step 1: Start the Client
+Once initialized, access the services on your local machine:
+
+| Service | URL / Port | Description |
+| :--- | :--- | :--- |
+| **Frontend Web App** | [http://localhost:3000](http://localhost:3000) | Vite + React voter and admin portal with instant HMR |
+| **Backend REST API** | [http://localhost:1322](http://localhost:1322) | Express.js API server |
+| **Ganache Blockchain** | `http://localhost:7545` | Local Ethereum node (Network ID: `5777`) |
+| **MongoDB Database** | `mongodb://localhost:27017` | Persistent NoSQL database (`e_voting_system`) |
+
+---
+
+### 3. Live Auto-Reloading During Development
+
+Source directories for both `./client` and `./server` are bind-mounted into their respective containers:
+- **Frontend changes:** Instant Hot Module Replacement (HMR) powered by Vite with active polling for macOS/Windows Docker filesystem events.
+- **Backend changes:** Automatic server restarts managed via `nodemon`.
+
+---
+
+### 4. Monitoring Logs
+
 ```bash
-cd client
+# Stream combined logs from all running services
+docker compose logs -f
+
+# Stream logs from a specific service
+docker compose logs -f client
+docker compose logs -f server
+docker compose logs -f ganache
+docker compose logs -f contracts-deployer
+```
+
+---
+
+### 5. Stopping the Stack
+
+```bash
+# Stop and remove containers & networks (preserves MongoDB data)
+docker compose down
+
+# Stop, remove containers, and wipe database volume (clean reset)
+docker compose down -v
+```
+
+---
+
+## 💻 Manual Local Development (Alternative)
+
+If you prefer running services directly on your host machine without Docker:
+
+### 1. Database (MongoDB)
+Ensure a MongoDB instance is running locally on port `27017` or update `MONGO_URL` in `server/.env`:
+```env
+PORT=1322
+MONGO_URL=mongodb://localhost:27017/e_voting_system
+EMAIL=your-email@gmail.com
+EMAILPASSWORD=your-app-password
+```
+
+### 2. Blockchain & Smart Contracts (Ganache & Truffle)
+1. Start [Ganache](https://trufflesuite.com/ganache/) on port `7545` (Network ID: `5777`).
+2. Deploy the smart contracts:
+   ```bash
+   cd "Blockchain based E-voting system using Facial Recgonition/smart_contract"
+   npm install
+   npx truffle compile
+   npx truffle migrate --reset
+   ```
+3. Copy the contract address and ABI from `build/contracts/Transactions.json` into `client/src/utils/Constant.js` and `client/src/utils/Transactions.json`.
+
+### 3. Backend Server
+```bash
+cd "Blockchain based E-voting system using Facial Recgonition/server"
 npm install
-npm run start
+npm run dev
 ```
+Server will run on `http://localhost:1322` with Nodemon watching for changes.
 
-#### Step 2: Start the Server
+### 4. Frontend Client
 ```bash
-cd server
+cd "Blockchain based E-voting system using Facial Recgonition/client"
 npm install
-nodemon main
+npm run dev
 ```
-
-Wait a few moments, then open your browser and access the application to begin the voting process.
+Client will run on `http://localhost:3000` with Vite dev server.
 
 ---
+
 ## ✨ Features
 
-This project integrates secure voting, identity verification, and blockchain technology into a seamless web experience.
-
-- 🔐 **Blockchain Integration**  
-  Ensures vote immutability and prevents tampering with election data.
-
-- 👤 **Facial Recognition Authentication**  
-  Uses computer vision to verify voters' identity before allowing access to the ballot.
-
-- 🗳️ **Real-Time Voting Interface**  
-  Interactive UI for casting votes, viewing candidates, and election status.
-
-- 📬 **Email Verification**  
-  Automatically sends confirmation emails after successful registration or vote casting.
-
-- 🧾 **Smart Contract-Driven Voting**  
-  Every vote is recorded on a decentralized ledger using Ethereum smart contracts.
-
-- 📊 **Admin Panel & Results Display**  
-  View aggregated results and manage election data via the backend.
+- 🔐 **Ethereum Blockchain Smart Contracts:** Tamper-proof, decentralized ballot ledger ensuring verifiable and auditable election results.
+- 👤 **AI Facial Recognition:** Real-time facial encoding verification preventing voter impersonation and double voting.
+- 🗳️ **Sovereign Ballot Interface:** Modern responsive voting experience with live status badges, election search, and candidate bios.
+- ⚡ **Vite 8 & Tailwind CSS v4:** High-performance frontend with glassmorphism UI, theme tokens, and cyber-civic styling.
+- 🛡️ **Role-Based Admin Dashboard:** Secure management of elections, candidates, registered voters, and automated tabulation results.
+- 📬 **Automated Email Notifications:** Instant cryptographic receipts sent to voters upon ballot submission.
 
 ---
 
 ## ⚙️ Technology Stack
 
-### 🧠 Backend
-- **Node.js** – Server-side logic and API handling
-- **Express.js** – Web server framework
-- **MongoDB** – NoSQL database for storing users, elections, and votes
-- **Dlib + face_recognition** – Facial recognition engine
-- **Python** – For facial image processing and encoding
-
-### 🖼️ Frontend
-- **React.js** – User interface for voters and admins
-- **MetaMask** – Handles Ethereum transactions through the browser
-
-### ⛓️ Blockchain
-- **Solidity** – Smart contracts for decentralized voting
-- **Truffle** – Ethereum development framework
-- **Ganache** – Local blockchain environment for testing
-
-### 🔧 Dev Tools
-- **Nodemon** – Auto-reloading Node.js server
-- **dotenv** – Environment variable management
-- **Google SMTP** – For email verification (via app password)
+| Domain | Technologies |
+| :--- | :--- |
+| **Frontend** | React 18, Vite 8, Tailwind CSS v4, Lucide Icons, Emotion / MUI, Ethers.js |
+| **Backend** | Node.js (ES Modules), Express.js, Mongoose, Python Shell, Nodemon |
+| **AI / Biometrics** | Python 3, OpenCV, Dlib, `face_recognition`, NumPy |
+| **Blockchain** | Solidity, Truffle, Ganache (Ethereum JSON-RPC) |
+| **DevOps / Infra** | Docker, Docker Compose, Multi-stage builds, Volume mounting HMR |
 
 ---
+
 ## 📝 License
 
-This project is licensed under the **MIT License**.
-
-You are free to use, distribute, and modify this project with proper attribution.  
-Commercial and non-commercial usage is permitted.
-
+This project is licensed under the **MIT License**. You are free to use, distribute, and modify this project with proper attribution.
