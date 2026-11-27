@@ -37,10 +37,29 @@ export const TransactionProvider = ({ children }) => {
   const sendTransaction = async (election_id, candidate_id, user_id) => {
     try {
       if (ethereum) {
-        const transactionsContract = createEthereumContract();
+        const provider = new ethers.providers.Web3Provider(ethereum);
+        const signer = provider.getSigner();
+
+        // Resolve active address directly from signer if React state has not updated yet
+        const activeAddress = currentAccount || (await signer.getAddress());
+
+        // Validate account has sufficient gas balance on the local network
+        try {
+          const balance = await provider.getBalance(activeAddress);
+          if (balance.isZero()) {
+            return {
+              valid: false,
+              mess: "Connected account has 0 ETH. Please switch to an imported Ganache test account with funds.",
+            };
+          }
+        } catch (balErr) {
+          console.warn("Could not check account balance:", balErr);
+        }
+
+        const transactionsContract = new ethers.Contract(contractAddress, contractABI, signer);
 
         const transactionHash = await transactionsContract.addToBlockchain(
-          currentAccount,
+          activeAddress,
           user_id,
           election_id,
           candidate_id
@@ -53,16 +72,23 @@ export const TransactionProvider = ({ children }) => {
         const transactionsCount = await transactionsContract.getTransactionCount();
         setTransactionCount(transactionsCount.toNumber());
 
-        return { valid: true, mess: "Transaction Successful" };
+        return { valid: true, mess: "Transaction Successful", txHash: transactionHash.hash };
       } else {
         console.log("No ethereum object");
         return { valid: false, mess: "No ethereum object" };
       }
     } catch (error) {
-      if (error.code === "ACTION_REJECTED") {
+      console.error("sendTransaction error details:", error);
+      if (error.code === "ACTION_REJECTED" || error.code === 4001) {
         return { valid: false, mess: "User Rejected Transaction" };
       } else {
-        return { valid: false, mess: "Internal Send Transaction Error" };
+        const errorMsg =
+          error?.reason ||
+          error?.data?.message ||
+          error?.error?.message ||
+          error?.message ||
+          "Internal Send Transaction Error";
+        return { valid: false, mess: errorMsg };
       }
     }
   };

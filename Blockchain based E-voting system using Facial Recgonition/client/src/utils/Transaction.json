@@ -7884,8 +7884,8 @@
   },
   "networks": {
     "1337": {
-      "address": "0xe78A0F7E598Cc8b0Bb87894B0F60dD2a88d6a8Ab",
-      "transactionHash": "0x438cd3e179951832937f72b6ff332e5b1fa50f28760f6cdd977a1ba85de5d196"
+      "address": "0x5b1869D9A4C187F2EAa108f3062412ecf0526b24",
+      "transactionHash": "0xca6aeea95b244cd02de4e1777833e596eae75f0e907d4f4291738e33bf71c1a1"
     },
     "5777": {
       "events": {},
