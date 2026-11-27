@@ -41,35 +41,81 @@ Blockchain-Based-E-Voting-System-using-Facial-Recognition/
 
 ---
 
-## 🐳 Quick Start with Docker (Recommended)
+## 🚀 Quick Start (Unified Host & Docker Orchestration)
 
-The entire ecosystem (MongoDB, Ganache blockchain, contract compilation/auto-deployment, Node backend API, and Vite frontend with live auto-reloading) runs in a single orchestrated Docker Compose environment.
+VeriVote combines Docker infrastructure (MongoDB, Ganache blockchain, contract compiler/deployer, Vite frontend) with the native host Express biometric server (so the AI facial recognition model has direct, high-performance access to your macOS/host webcam).
 
 ### Prerequisites
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (macOS, Linux, or Windows) installed and running.
+- Node.js 18+ and Python 3.11 with `venv-mac` (for biometric webcam scanning on macOS).
 
 ---
 
-### 1. Start All Services
+### 1. Start All Services (One-Liner)
 
-From the root directory of the repository, run:
+From the root directory of the repository, run either:
 
 ```bash
-docker compose up --build -d
+# Using the root start script
+./start.sh
+
+# Or using npm
+npm start
+
+# Or using make
+make start
 ```
 
-> **Note:** The `contracts-deployer` container will automatically wait for Ganache to become healthy, compile and deploy the Solidity smart contracts, and sync the deployed contract addresses and ABI artifacts directly into `client/src/utils/`.
+> **What this does automatically:**
+> 1. Verifies Docker daemon status and clears any stale port allocations.
+> 2. Starts the Docker ecosystem (`mongodb`, `ganache`, `contracts-deployer`, `client`).
+> 3. Automatically spins up the host Express biometric server (`npm run dev`) with AVFoundation webcam support and records its process lifecycle.
 
 ---
 
-### 2. Service Endpoints
+### 2. Interactive Dev Mode (With Live Logs & Ctrl+C Graceful Exit)
+
+```bash
+./dev.sh
+# or: npm run dev
+```
+Streams live backend logs directly in your terminal. Pressing `Ctrl+C` will cleanly shut down both the host Express server and all Docker containers.
+
+---
+
+### 3. Check System Status
+
+```bash
+./status.sh
+# or: npm run status
+```
+
+---
+
+### 4. Stop All Services (One-Liner)
+
+```bash
+# Using the root stop script
+./stop.sh
+
+# Or using npm
+npm run stop
+
+# Or using make
+make stop
+```
+Cleanly terminates the host Express server, releases port `1322`, and runs `docker compose down`.
+
+---
+
+### 5. Service Endpoints
 
 Once initialized, access the services on your local machine:
 
 | Service | URL / Port | Description |
 | :--- | :--- | :--- |
 | **Frontend Web App** | [http://localhost:3000](http://localhost:3000) | Vite + React voter and admin portal with instant HMR |
-| **Backend REST API** | [http://localhost:1322](http://localhost:1322) | Express.js API server |
+| **Biometric REST API** | [http://localhost:1322](http://localhost:1322) | Express.js API server (Host with AVFoundation Webcam access) |
 | **Ganache Blockchain** | `http://localhost:7545` | Local Ethereum node (Network ID: `5777`) |
 | **MongoDB Database** | `mongodb://localhost:27017` | Persistent NoSQL database (`e_voting_system`) |
 

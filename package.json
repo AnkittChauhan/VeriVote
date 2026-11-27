@@ -1,0 +1,14 @@
+{
+  "name": "verivote",
+  "version": "1.0.0",
+  "description": "VeriVote: Blockchain-Based E-Voting System using Facial Recognition",
+  "scripts": {
+    "start": "./start.sh",
+    "stop": "./stop.sh",
+    "dev": "./dev.sh",
+    "status": "./status.sh",
+    "logs": "tail -f server.log"
+  },
+  "author": "Ankit Chauhan",
+  "license": "MIT"
+}

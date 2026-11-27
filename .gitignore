@@ -90,3 +90,9 @@ Thumbs.db
 *.sln
 *.sw?
 *.bak
+
+# --- Process Lifecycle & Logs ---
+.server.pid
+*.pid
+server.log
+*.log

@@ -37,6 +37,8 @@ services:
       - evoting-network
 
   server:
+    profiles:
+      - docker-server
     build:
       context: "./Blockchain based E-voting system using Facial Recgonition/server"
       dockerfile: Dockerfile
@@ -73,7 +75,7 @@ services:
     ports:
       - "3000:3000"
     depends_on:
-      - server
+      - mongodb
     networks:
       - evoting-network
 
