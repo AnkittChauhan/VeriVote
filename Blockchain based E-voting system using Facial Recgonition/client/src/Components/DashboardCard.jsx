@@ -1,29 +1,29 @@
 import React from "react";
-import { Card, CardContent, Typography } from "@mui/material";
-import { Box } from "@mui/system";
-import GroupIcon from "@mui/icons-material/Group";
+import { Users, ArrowUpRight } from "lucide-react";
 
-const DashboardCard = (props) => {
+const DashboardCard = ({ title, data, icon, sub }) => {
   return (
-    <div>
-      <div className="content" style={{ paddingBottom: "20px" }}>
-        <Card sx={{ display: "flex", padding: "15px" }}>
-          <Box sx={{ display: "flex", flexDirection: "column" }}>
-            <CardContent sx={{ flex: "1 0 auto" }}>
-              <Typography component="div" variant="h4">
-                <div style={{ justifyContent: "center" }}>{props.title}</div>
-              </Typography>
-            </CardContent>
-            <CardContent>
-              <Typography component="div" variant="h6">
-                <div style={{ justifyContent: "center" }}>{props.data}</div>
-              </Typography>
-            </CardContent>
-          </Box>
-          <Box>
-            <GroupIcon sx={{ display: "flex", pt: "20px", fontSize: "35px" }} />
-          </Box>
-        </Card>
+    <div className="glass-card rounded-2xl p-6 border border-slate-800/80 bg-slate-900/60 hover:border-cyan-500/40 hover:shadow-[0_12px_30px_-10px_rgba(6,182,212,0.18)] transition-all flex flex-col justify-between">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+          {title}
+        </span>
+        <div className="w-10 h-10 rounded-xl bg-slate-800/80 border border-slate-700/80 flex items-center justify-center text-cyan-400">
+          {icon || <Users className="w-5 h-5" />}
+        </div>
+      </div>
+
+      <div className="mt-4 space-y-1">
+        <div className="text-3xl sm:text-4xl font-extrabold font-mono text-white tracking-tight">
+          {data}
+        </div>
+        <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-800/60">
+          <span>{sub || "Synchronized on Node"}</span>
+          <span className="inline-flex items-center gap-0.5 text-emerald-400 font-medium">
+            <ArrowUpRight className="w-3 h-3" />
+            <span>Active</span>
+          </span>
+        </div>
       </div>
     </div>
   );
