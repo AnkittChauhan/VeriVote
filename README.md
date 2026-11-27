@@ -15,7 +15,13 @@ The database is powered by **MongoDB** with three primary collections:
 
 ```
 Blockchain-Based-E-Voting-System-using-Facial-Recognition/
-├── docker-compose.yml                                  # Root Docker Compose orchestrating all services
+├── start.sh                                            # Unified one-liner startup (Docker + Host Biometrics)
+├── stop.sh                                             # Unified one-liner graceful shutdown
+├── dev.sh                                              # Interactive foreground runner with live logs & Ctrl+C trap
+├── status.sh                                           # Full-stack health audit & inspection script
+├── package.json                                        # Root task runner scripts (npm start, npm run stop)
+├── Makefile                                            # Root make targets (make start, make stop, make dev)
+├── docker-compose.yml                                  # Root Docker Compose orchestrating infrastructure
 ├── Blockchain based E-voting system using Facial Recgonition/
 │   ├── client/                                         # Frontend SPA (Vite + React 18 + Tailwind CSS v4)
 │   │   ├── src/
@@ -43,68 +49,72 @@ Blockchain-Based-E-Voting-System-using-Facial-Recognition/
 
 ## 🚀 Quick Start (Unified Host & Docker Orchestration)
 
-VeriVote combines Docker infrastructure (MongoDB, Ganache blockchain, contract compiler/deployer, Vite frontend) with the native host Express biometric server (so the AI facial recognition model has direct, high-performance access to your macOS/host webcam).
+VeriVote utilizes a **hybrid architecture** engineered for both convenience and physical hardware access:
+- **Docker Infrastructure:** Persistent MongoDB, Ganache Ethereum blockchain, automatic Truffle contract compiler & deployer, and the Vite frontend with Hot Module Replacement (HMR).
+- **Host macOS Biometric API:** Node.js Express server running with the pre-compiled `venv-mac` environment directly on macOS to obtain zero-latency, direct access to the Mac's physical webcam hardware via native **AVFoundation** (bypassing hypervisor containerization limitations).
 
 ### Prerequisites
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (macOS, Linux, or Windows) installed and running.
-- Node.js 18+ and Python 3.11 with `venv-mac` (for biometric webcam scanning on macOS).
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed and running.
+- [Node.js 18+](https://nodejs.org/) installed on your host machine.
+- Local Python 3.11 virtual environment (`venv-mac`) inside the `server/` directory.
 
 ---
 
 ### 1. Start All Services (One-Liner)
 
-From the root directory of the repository, run either:
+From the root directory of the repository, execute:
 
 ```bash
-# Using the root start script
 ./start.sh
-
-# Or using npm
-npm start
-
-# Or using make
-make start
+# or: npm start
+# or: make start
 ```
 
-> **What this does automatically:**
-> 1. Verifies Docker daemon status and clears any stale port allocations.
-> 2. Starts the Docker ecosystem (`mongodb`, `ganache`, `contracts-deployer`, `client`).
-> 3. Automatically spins up the host Express biometric server (`npm run dev`) with AVFoundation webcam support and records its process lifecycle.
+> **Automated Lifecycle Sequence:**
+> 1. Checks Docker daemon health and frees port `1322` if previously bound.
+> 2. Boots Docker services (`evoting-mongo`, `evoting-ganache`, `evoting-contracts-deployer`, `evoting-client`).
+> 3. Polls until MongoDB and Ganache are fully ready.
+> 4. Launches the Express biometric server (`npm run dev`) on host macOS in the background with `server.log` redirection and registers its process PID in `.server.pid`.
+> 5. Verifies REST API responsiveness on `localhost:1322` and prints the service dashboard.
 
 ---
 
-### 2. Interactive Dev Mode (With Live Logs & Ctrl+C Graceful Exit)
+### 2. Interactive Development Mode (Live Logs + Graceful Ctrl+C)
+
+To run the entire ecosystem in your foreground terminal:
 
 ```bash
 ./dev.sh
 # or: npm run dev
+# or: make dev
 ```
-Streams live backend logs directly in your terminal. Pressing `Ctrl+C` will cleanly shut down both the host Express server and all Docker containers.
+
+* Streams real-time biometric and server logs directly to your screen.
+* **Pressing `Ctrl+C`** triggers a built-in teardown trap that automatically terminates the host Express server and runs `docker compose down`.
 
 ---
 
-### 3. Check System Status
+### 3. Check System Health & Status
+
+Inspect all running containers, host server PID, blockchain node, and database connectivity:
 
 ```bash
 ./status.sh
 # or: npm run status
+# or: make status
 ```
 
 ---
 
 ### 4. Stop All Services (One-Liner)
 
+To gracefully shut down both the host Express server and all Docker containers:
+
 ```bash
-# Using the root stop script
 ./stop.sh
-
-# Or using npm
-npm run stop
-
-# Or using make
-make stop
+# or: npm run stop
+# or: make stop
 ```
-Cleanly terminates the host Express server, releases port `1322`, and runs `docker compose down`.
 
 ---
 
@@ -114,45 +124,18 @@ Once initialized, access the services on your local machine:
 
 | Service | URL / Port | Description |
 | :--- | :--- | :--- |
-| **Frontend Web App** | [http://localhost:3000](http://localhost:3000) | Vite + React voter and admin portal with instant HMR |
+| **Frontend Web App** | [http://localhost:3000](http://localhost:3000) | Vite + React voter & admin portal with instant HMR |
 | **Biometric REST API** | [http://localhost:1322](http://localhost:1322) | Express.js API server (Host with AVFoundation Webcam access) |
-| **Ganache Blockchain** | `http://localhost:7545` | Local Ethereum node (Network ID: `5777`) |
+| **Ganache Blockchain** | `http://localhost:7545` | Local Ethereum node (Network ID: `5777`, Chain ID: `1337`) |
 | **MongoDB Database** | `mongodb://localhost:27017` | Persistent NoSQL database (`e_voting_system`) |
 
 ---
 
-### 3. Live Auto-Reloading During Development
+### 6. Biometric Fallback & Direct Password Verification
 
-Source directories for both `./client` and `./server` are bind-mounted into their respective containers:
-- **Frontend changes:** Instant Hot Module Replacement (HMR) powered by Vite with active polling for macOS/Windows Docker filesystem events.
-- **Backend changes:** Automatic server restarts managed via `nodemon`.
-
----
-
-### 4. Monitoring Logs
-
-```bash
-# Stream combined logs from all running services
-docker compose logs -f
-
-# Stream logs from a specific service
-docker compose logs -f client
-docker compose logs -f server
-docker compose logs -f ganache
-docker compose logs -f contracts-deployer
-```
-
----
-
-### 5. Stopping the Stack
-
-```bash
-# Stop and remove containers & networks (preserves MongoDB data)
-docker compose down
-
-# Stop, remove containers, and wipe database volume (clean reset)
-docker compose down -v
-```
+If you are running in an environment without physical webcam access, or want to bypass biometric facial verification:
+1. **Interactive UI Option:** On any candidate card, click **"Or vote via Direct Password Verification →"**, or click **"Proceed with Direct Voter Verification →"** if the optical sensor is unavailable.
+2. **Permanent Config Default:** Set `isFaceRecognitionEnable = false` in `Blockchain based E-voting system using Facial Recgonition/client/src/Data/Variables.jsx`.
 
 ---
 
