@@ -8,7 +8,7 @@ import { TransactionProvider } from "./context/TransactionContext";
 
 function App() {
   return (
-    <div className="App">
+    <div className="App min-h-screen flex flex-col bg-slate-950 text-slate-100 antialiased">
       <TransactionProvider>
         <BrowserRouter>
           <Routes>
