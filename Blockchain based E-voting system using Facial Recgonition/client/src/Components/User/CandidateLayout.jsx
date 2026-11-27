@@ -21,8 +21,59 @@ const CandidateLayout = (props) => {
   const [msg, setMsg] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [hasCameraFeed, setHasCameraFeed] = useState(false);
+
+  const videoRef = React.useRef(null);
+  const streamRef = React.useRef(null);
 
   const link = "/login";
+
+  // Stream live webcam video preview during biometric scan
+  useEffect(() => {
+    let activeStream = null;
+
+    if (loading) {
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        navigator.mediaDevices
+          .getUserMedia({
+            video: {
+              width: { ideal: 480 },
+              height: { ideal: 480 },
+              facingMode: "user",
+            },
+          })
+          .then((stream) => {
+            activeStream = stream;
+            streamRef.current = stream;
+            if (videoRef.current) {
+              videoRef.current.srcObject = stream;
+              videoRef.current.play().catch(() => {});
+            }
+            setHasCameraFeed(true);
+          })
+          .catch((err) => {
+            console.warn("Browser live camera preview unavailable:", err);
+            setHasCameraFeed(false);
+          });
+      }
+    } else {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+      }
+      setHasCameraFeed(false);
+    }
+
+    return () => {
+      if (activeStream) {
+        activeStream.getTracks().forEach((track) => track.stop());
+      }
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+      }
+    };
+  }, [loading]);
 
   const handleDirectVote = () => {
     setErrorMsg("");
@@ -107,39 +158,123 @@ const CandidateLayout = (props) => {
         <div className="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-xl flex items-center justify-center p-4 transition-all">
           <div className="relative w-full max-w-md p-8 rounded-3xl bg-slate-900 border-2 border-cyan-400 shadow-[0_0_50px_rgba(6,182,212,0.35)] flex flex-col items-center text-center space-y-6">
             {/* Top Scanning Header */}
-            <div className="flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold bg-cyan-950 border border-cyan-400 text-cyan-300">
-              <Camera className="w-4 h-4 animate-pulse text-cyan-400" />
-              <span>Biometric AI Verification Active</span>
+            <div className="flex items-center justify-between w-full">
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold bg-cyan-950/80 border border-cyan-400/60 text-cyan-300">
+                <Camera className="w-4 h-4 animate-pulse text-cyan-400" />
+                <span>Biometric AI Verification</span>
+              </div>
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono font-bold bg-slate-950 border border-slate-800 text-slate-300">
+                <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" />
+                <span className="truncate max-w-[120px]">@{props.username}</span>
+              </div>
             </div>
 
-            {/* Futuristic Facial Reticle Frame */}
-            <div className="relative w-56 h-56 rounded-2xl border-2 border-dashed border-cyan-400/60 bg-slate-950 flex items-center justify-center overflow-hidden">
+            {/* Futuristic Facial Reticle Frame with Real-Time Live Webcam Video Feed */}
+            <div
+              className={`relative w-72 h-72 rounded-3xl border-2 border-dashed ${
+                msg && msg.includes("Matched") ? "border-emerald-400" : "border-cyan-400/70"
+              } bg-slate-950 flex flex-col items-center justify-center overflow-hidden p-1 shadow-[inset_0_0_30px_rgba(6,182,212,0.2)] transition-colors duration-500`}
+            >
               {/* Corner Targeting Brackets */}
-              <div className="absolute top-2 left-2 w-5 h-5 border-t-2 border-l-2 border-cyan-400" />
-              <div className="absolute top-2 right-2 w-5 h-5 border-t-2 border-r-2 border-cyan-400" />
-              <div className="absolute bottom-2 left-2 w-5 h-5 border-b-2 border-l-2 border-cyan-400" />
-              <div className="absolute bottom-2 right-2 w-5 h-5 border-b-2 border-r-2 border-cyan-400" />
+              <div
+                className={`absolute top-3 left-3 w-6 h-6 border-t-2 border-l-2 ${
+                  msg && msg.includes("Matched") ? "border-emerald-400" : "border-cyan-400"
+                } z-30 transition-colors`}
+              />
+              <div
+                className={`absolute top-3 right-3 w-6 h-6 border-t-2 border-r-2 ${
+                  msg && msg.includes("Matched") ? "border-emerald-400" : "border-cyan-400"
+                } z-30 transition-colors`}
+              />
+              <div
+                className={`absolute bottom-3 left-3 w-6 h-6 border-b-2 border-l-2 ${
+                  msg && msg.includes("Matched") ? "border-emerald-400" : "border-cyan-400"
+                } z-30 transition-colors`}
+              />
+              <div
+                className={`absolute bottom-3 right-3 w-6 h-6 border-b-2 border-r-2 ${
+                  msg && msg.includes("Matched") ? "border-emerald-400" : "border-cyan-400"
+                } z-30 transition-colors`}
+              />
 
-              {/* Animated Laser Sweep Beam */}
-              <div className="animate-laser absolute left-0 right-0 h-1.5 bg-cyan-400 shadow-[0_0_20px_#22d3ee]" />
+              {/* Animated Laser Sweep Beam across the Live Face */}
+              <div
+                className={`animate-laser absolute left-0 right-0 h-1.5 ${
+                  msg && msg.includes("Matched")
+                    ? "bg-emerald-400 shadow-[0_0_20px_#34d399]"
+                    : "bg-cyan-400 shadow-[0_0_20px_#22d3ee]"
+                } z-30 pointer-events-none transition-colors`}
+              />
 
-              {/* Central Biometric Scan Target */}
-              <div className="flex flex-col items-center justify-center space-y-2">
-                <Scan className="w-16 h-16 text-cyan-400 animate-pulse" />
-                <span className="text-xs font-mono uppercase tracking-wider text-cyan-300 font-bold">
-                  Targeting Face
-                </span>
+              {/* Live Webcam Video of the Person Being Scanned */}
+              <div className="relative w-full h-full rounded-[22px] overflow-hidden bg-slate-950 flex items-center justify-center">
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className={`w-full h-full object-cover scale-x-[-1] transition-opacity duration-500 ${
+                    hasCameraFeed ? "opacity-100" : "opacity-0"
+                  }`}
+                />
+
+                {/* Live Feed Status Tag */}
+                {hasCameraFeed && (
+                  <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/80 backdrop-blur-md border border-cyan-400/50 text-[10px] font-mono font-bold text-cyan-300 shadow-md">
+                    <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+                    <span>LIVE SCANNING FEED</span>
+                  </div>
+                )}
+
+                {/* Central Targeting Crosshairs Overlay */}
+                <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
+                  <div
+                    className={`w-40 h-40 rounded-2xl border ${
+                      msg && msg.includes("Matched")
+                        ? "border-emerald-400/80 shadow-[0_0_25px_rgba(52,211,153,0.3)]"
+                        : "border-cyan-400/50 shadow-[0_0_25px_rgba(6,182,212,0.2)]"
+                    } border-dashed flex items-center justify-center transition-colors`}
+                  >
+                    {!hasCameraFeed && (
+                      <div className="flex flex-col items-center justify-center space-y-2 text-cyan-400">
+                        <Scan className="w-12 h-12 animate-pulse" />
+                        <span className="text-[10px] font-mono uppercase tracking-wider text-cyan-300 font-bold">
+                          Initializing Camera...
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Picture-in-Picture Ballot Target Candidate Badge */}
+                <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-950/85 backdrop-blur-md border border-slate-700 text-xs text-white shadow-lg">
+                  <div
+                    className="w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-bold text-white shrink-0"
+                    style={{ backgroundColor: avatarBg }}
+                  >
+                    {initials}
+                  </div>
+                  <span className="text-[11px] font-bold truncate max-w-[90px]">{fullName}</span>
+                </div>
               </div>
             </div>
 
             {/* Readout Status & Instruction */}
             <div className="space-y-2">
               <div className="flex items-center justify-center gap-2 text-base font-bold text-white">
-                <RefreshCw className="w-5 h-5 text-cyan-400 animate-spin" />
-                <span>{msg || "Analyzing Facial Landmarks..."}</span>
+                {msg && msg.includes("Matched") ? (
+                  <CheckCircle2 className="w-5 h-5 text-emerald-400 animate-bounce" />
+                ) : (
+                  <RefreshCw className="w-5 h-5 text-cyan-400 animate-spin" />
+                )}
+                <span className={msg && msg.includes("Matched") ? "text-emerald-300" : "text-white"}>
+                  {msg || "Analyzing Facial Landmarks..."}
+                </span>
               </div>
               <p className="text-xs text-slate-300 max-w-xs font-normal">
-                Look directly into your webcam. The OpenCV + Dlib model is computing 128-d facial embeddings.
+                {msg && msg.includes("Matched")
+                  ? "Identity verified cryptographically. Preparing digital ballot..."
+                  : "Look directly into your webcam. The OpenCV + Dlib model is computing 128-d facial embeddings."}
               </p>
             </div>
           </div>
