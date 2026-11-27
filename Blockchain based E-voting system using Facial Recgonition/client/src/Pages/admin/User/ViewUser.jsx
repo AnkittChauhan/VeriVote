@@ -1,12 +1,9 @@
 import React, { useEffect, useState } from "react";
 import BasicTable from "../../../Components/BasicTable";
 import ContentHeader from "../../../Components/ContentHeader";
-import Card from "@mui/material/Card";
 import "../../../style.css";
 import axios from "axios";
-import Button from "@mui/material/Button";
-import EditIcon from "@mui/icons-material/Edit";
-import DeleteIcon from "@mui/icons-material/Delete";
+import { Edit2, Trash2 } from "lucide-react";
 import { serverLink } from "../../../Data/Variables";
 import { Alert, Snackbar } from "@mui/material";
 import { Link } from "react-router-dom";
@@ -44,10 +41,12 @@ const ViewUser = () => {
       renderCell: (params) => {
         const link = "edit/" + params.row._id;
         return (
-          <Link to={link}>
-            <Button>
-              <EditIcon />
-            </Button>
+          <Link
+            to={link}
+            className="p-1.5 rounded-lg text-cyan-400 hover:text-cyan-300 hover:bg-cyan-500/10 transition-colors inline-flex items-center justify-center cursor-pointer"
+            title="Edit User"
+          >
+            <Edit2 className="w-4 h-4" />
           </Link>
         );
       },
@@ -63,9 +62,14 @@ const ViewUser = () => {
           setOpen(true);
         };
         return (
-          <Button onClick={deleteBtn}>
-            <DeleteIcon sx={{ color: "error.main" }} />
-          </Button>
+          <button
+            type="button"
+            onClick={deleteBtn}
+            className="p-1.5 rounded-lg text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors inline-flex items-center justify-center cursor-pointer"
+            title="Delete User"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
         );
       },
     },
@@ -88,12 +92,10 @@ const ViewUser = () => {
   }, [open]);
 
   return (
-    <div className="admin__content">
+    <div className="admin__content space-y-6">
       <ContentHeader title="Add User" link="/admin/user/add" />
-      <div className="content" style={{ paddingBottom: "20px" }}>
-        <Card variant="outlined">
-          <BasicTable columns={columns} rows={data} checkboxSelection={true} />
-        </Card>
+      <div className="rounded-2xl border border-slate-750 bg-slate-900/80 backdrop-blur-md overflow-hidden shadow-xl">
+        <BasicTable columns={columns} rows={data} checkboxSelection={true} />
       </div>
       <Snackbar open={open} autoHideDuration={6000} onClose={handleClose}>
         <Alert onClose={handleClose} severity="error" sx={{ width: "100%" }}>

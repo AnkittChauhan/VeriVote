@@ -1,13 +1,10 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { serverLink } from "../../../Data/Variables";
-import { useState } from "react";
 import BasicTable from "../../../Components/BasicTable";
 import ContentHeader from "../../../Components/ContentHeader";
-import Card from "@mui/material/Card";
-import EditIcon from "@mui/icons-material/Edit";
+import { Edit2 } from "lucide-react";
 import { Link } from "react-router-dom";
-import Button from "@mui/material/Button";
 
 const ViewPhase = () => {
   const [data, setData] = useState("");
@@ -23,10 +20,12 @@ const ViewPhase = () => {
       renderCell: (params) => {
         const link = "edit/" + params.row._id;
         return (
-          <Link to={link}>
-            <Button>
-              <EditIcon />
-            </Button>
+          <Link
+            to={link}
+            className="p-1.5 rounded-lg text-cyan-400 hover:text-cyan-300 hover:bg-cyan-500/10 transition-colors inline-flex items-center justify-center cursor-pointer"
+            title="Edit Phase"
+          >
+            <Edit2 className="w-4 h-4" />
           </Link>
         );
       },
@@ -50,12 +49,10 @@ const ViewPhase = () => {
   return (
     <>
       {data && (
-        <div className="admin__content">
+        <div className="admin__content space-y-6">
           <ContentHeader />
-          <div className="content" style={{ paddingBottom: "20px" }}>
-            <Card variant="outlined">
-              <BasicTable columns={columns} checkboxSelection rows={data} />
-            </Card>
+          <div className="rounded-2xl border border-slate-750 bg-slate-900/80 backdrop-blur-md overflow-hidden shadow-xl">
+            <BasicTable columns={columns} checkboxSelection rows={data} />
           </div>
         </div>
       )}

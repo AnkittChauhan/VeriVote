@@ -1,12 +1,10 @@
 import React, { useEffect, useState } from "react";
 import BasicTable from "../../../Components/BasicTable";
 import ContentHeader from "../../../Components/ContentHeader";
-import Card from "@mui/material/Card";
 import "../../../style.css";
 import axios from "axios";
 import { serverLink } from "../../../Data/Variables";
-import { Button } from "@mui/material";
-import DeleteIcon from "@mui/icons-material/Delete";
+import { Trash2 } from "lucide-react";
 import { Alert, Snackbar } from "@mui/material";
 
 const ViewElection = () => {
@@ -28,9 +26,14 @@ const ViewElection = () => {
           setOpen(true);
         };
         return (
-          <Button onClick={deleteBtn}>
-            <DeleteIcon sx={{ color: "error.main" }} />
-          </Button>
+          <button
+            type="button"
+            onClick={deleteBtn}
+            className="p-1.5 rounded-lg text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors cursor-pointer"
+            title="Delete Election"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
         );
       },
     },
@@ -57,21 +60,17 @@ const ViewElection = () => {
   }, [open]);
 
   return (
-    <>
-      <div className="admin__content">
-        <ContentHeader title="Add Election" link="/admin/election/add" />
-        <div className="content" style={{ paddingBottom: "20px" }}>
-          <Card variant="outlined">
-            <BasicTable columns={columns} rows={data} />
-          </Card>
-        </div>
+    <div className="admin__content space-y-6">
+      <ContentHeader title="Add Election" link="/admin/election/add" />
+      <div className="rounded-2xl border border-slate-750 bg-slate-900/80 backdrop-blur-md overflow-hidden shadow-xl">
+        <BasicTable columns={columns} rows={data} />
+      </div>
         <Snackbar open={open} autoHideDuration={6000} onClose={handleClose}>
           <Alert onClose={handleClose} severity="error" sx={{ width: "100%" }}>
             Election Deleted
           </Alert>
         </Snackbar>
       </div>
-    </>
   );
 };
 
