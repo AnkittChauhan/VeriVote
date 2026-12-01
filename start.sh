@@ -32,7 +32,7 @@ fi
 # 3. Start Docker services (MongoDB, Ganache, Contracts Deployer, Vite Client)
 echo "🐳 Starting Docker services (MongoDB, Ganache Blockchain, Client)..."
 cd "$PROJECT_ROOT"
-docker compose up -d
+docker compose up -d --build
 
 # 4. Wait for MongoDB to become ready
 echo "⏳ Waiting for MongoDB on localhost:27017..."
@@ -60,6 +60,24 @@ for i in {1..20}; do
   fi
   sleep 1
 done
+
+# 7. Wait for Vite client to respond on port 3000
+echo "⏳ Waiting for Frontend Web App on localhost:3000..."
+CLIENT_READY=0
+for i in {1..30}; do
+  if curl -s http://localhost:3000 >/dev/null 2>&1; then
+    echo "✅ Frontend Web App is online."
+    CLIENT_READY=1
+    break
+  fi
+  sleep 1
+done
+
+if [ "$CLIENT_READY" -ne 1 ]; then
+  echo "❌ Error: Frontend Web App failed to respond on localhost:3000."
+  echo "   Check container logs with: docker logs evoting-client --tail 50"
+  exit 1
+fi
 
 echo ""
 echo "=================================================================="
