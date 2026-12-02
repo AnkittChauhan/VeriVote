@@ -1,4 +1,4 @@
-$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Continue"
 
 $ProjectRoot = $PSScriptRoot
 $AppRoot = Join-Path $ProjectRoot "Blockchain based E-voting system using Facial Recgonition"
