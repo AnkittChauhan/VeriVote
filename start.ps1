@@ -1,9 +1,13 @@
 $ErrorActionPreference = "Stop"
 
 $ProjectRoot = $PSScriptRoot
-$ServerDir = Join-Path $ProjectRoot "Blockchain based E-voting system using Facial Recgonition\server"
+$AppRoot = Join-Path $ProjectRoot "Blockchain based E-voting system using Facial Recgonition"
+$ServerDir = Join-Path $AppRoot "server"
 $EnvFile = Join-Path $ServerDir ".env"
 $EnvExample = Join-Path $ServerDir ".env.example"
+$VenvDir = Join-Path $ServerDir "venv"
+$VenvPython = Join-Path $VenvDir "Scripts\python.exe"
+$LocalDlibWheel = Join-Path $AppRoot "dlib-19.24.99-cp312-cp312-win_amd64.whl"
 $PidFile = Join-Path $ProjectRoot ".server.pid"
 $LogFile = Join-Path $ProjectRoot "server.log"
 
@@ -38,6 +42,108 @@ function Stop-PortListener {
                 Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue
             }
         }
+    }
+}
+
+function Initialize-BiometricVenv {
+    $prevPref = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        if (Test-Path $VenvPython) {
+            & $VenvPython -c "import cv2, face_recognition, numpy" *> $null
+            if ($LASTEXITCODE -eq 0) {
+                Write-Host "Biometric Python venv is ready." -ForegroundColor Green
+                return
+            }
+        }
+
+        $pyExe = $null
+        $pyPrefixArgs = @()
+        if (Get-Command py -ErrorAction SilentlyContinue) {
+            & py -3.12 -c "import sys" *> $null
+            if ($LASTEXITCODE -eq 0) {
+                $pyExe = "py"
+                $pyPrefixArgs = @("-3.12")
+            } else {
+                & py -3 -c "import sys" *> $null
+                if ($LASTEXITCODE -eq 0) {
+                    $pyExe = "py"
+                    $pyPrefixArgs = @("-3")
+                }
+            }
+        }
+        if (-not $pyExe) {
+            foreach ($candidate in @("python", "python3")) {
+                if (Get-Command $candidate -ErrorAction SilentlyContinue) {
+                    & $candidate -c "import sys; assert sys.version_info >= (3, 8)" *> $null
+                    if ($LASTEXITCODE -eq 0) {
+                        $pyExe = $candidate
+                        break
+                    }
+                }
+            }
+        }
+
+        if (-not $pyExe) {
+            Write-Host "Warning: Python 3.8+ not found. Facial recognition will be unavailable (Direct Password Verification still works)." -ForegroundColor Yellow
+            return
+        }
+
+        if (-not (Test-Path $VenvPython)) {
+            if (Test-Path $VenvDir) {
+                Write-Host "Replacing invalid server/venv directory..." -ForegroundColor Yellow
+                Remove-Item $VenvDir -Recurse -Force -ErrorAction SilentlyContinue
+            }
+            Write-Host "Creating Python virtual environment at server/venv..."
+            & $pyExe @pyPrefixArgs -m venv $VenvDir
+            if ($LASTEXITCODE -ne 0 -or -not (Test-Path $VenvPython)) {
+                Write-Host "Warning: Failed to create server/venv. Direct Password Verification remains available." -ForegroundColor Yellow
+                return
+            }
+        }
+
+        Write-Host "Installing Windows biometric Python dependencies (this only runs once)..."
+        & $VenvPython -m pip install --upgrade pip "setuptools<81" wheel
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "Warning: pip/setuptools setup failed. Direct Password Verification remains available." -ForegroundColor Yellow
+            return
+        }
+
+        $pyVer = (& $VenvPython -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')").Trim()
+        $dlibInstalled = $false
+        if ((Test-Path $LocalDlibWheel) -and ($pyVer -eq "3.12")) {
+            Write-Host "Installing prebuilt local dlib wheel for Python 3.12..."
+            & $VenvPython -m pip install $LocalDlibWheel
+            if ($LASTEXITCODE -eq 0) { $dlibInstalled = $true }
+        }
+        if (-not $dlibInstalled) {
+            Write-Host "Installing prebuilt dlib-bin wheel..."
+            & $VenvPython -m pip install dlib-bin
+            if ($LASTEXITCODE -eq 0) {
+                $dlibInstalled = $true
+            } else {
+                Write-Host "dlib-bin unavailable for Python $pyVer; trying dlib..." -ForegroundColor Yellow
+                & $VenvPython -m pip install dlib
+                if ($LASTEXITCODE -eq 0) { $dlibInstalled = $true }
+            }
+        }
+
+        if (-not $dlibInstalled) {
+            Write-Host "Warning: Could not install dlib for Python $pyVer. Install Python 3.12 or use Direct Password Verification." -ForegroundColor Yellow
+            return
+        }
+
+        & $VenvPython -m pip install opencv-python numpy "Click>=6.0" Pillow face_recognition_models
+        & $VenvPython -m pip install face_recognition --no-deps
+
+        & $VenvPython -c "import cv2, face_recognition, numpy" *> $null
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host "Biometric Python dependencies installed successfully." -ForegroundColor Green
+        } else {
+            Write-Host "Warning: Biometric Python import check failed. Direct Password Verification remains available." -ForegroundColor Yellow
+        }
+    } finally {
+        $ErrorActionPreference = $prevPref
     }
 }
 
@@ -116,13 +222,16 @@ if (-not (Test-Path $ServerModules)) {
     }
 }
 
-# 6. Start Express Biometric Server on Windows host
+# 6. Prepare Windows Python biometric venv (non-fatal if Python is absent)
+Initialize-BiometricVenv
+
+# 7. Start Express Biometric Server on Windows host
 Write-Host "Starting host Biometric Server (Node.js)..."
 $cmdArgs = "/d /s /c `"npm run dev > `"$LogFile`" 2>&1`""
 $proc = Start-Process -FilePath "cmd.exe" -ArgumentList $cmdArgs -WorkingDirectory $ServerDir -WindowStyle Hidden -PassThru
 Set-Content -Path $PidFile -Value $proc.Id -Encoding ASCII
 
-# 7. Wait for host server to respond on port 1322
+# 8. Wait for host server to respond on port 1322
 Write-Host "Waiting for Biometric API on localhost:1322..."
 $serverReady = $false
 for ($i = 1; $i -le 25; $i++) {
@@ -148,7 +257,7 @@ if (-not $serverReady) {
     exit 1
 }
 
-# 8. Wait for Vite client to respond on port 3000
+# 9. Wait for Vite client to respond on port 3000
 Write-Host "Waiting for Frontend Web App on localhost:3000..."
 $clientReady = $false
 for ($i = 1; $i -le 30; $i++) {

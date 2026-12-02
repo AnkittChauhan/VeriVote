@@ -70,4 +70,23 @@ if (Test-TcpPort -HostName "127.0.0.1" -Port 27017) {
 } else {
     Write-Host "  Inactive" -ForegroundColor Red
 }
+Write-Host ""
+
+# Check Biometric Python Environment
+Write-Host "Biometric Python Venv (server/venv):"
+$VenvPython = Join-Path $PSScriptRoot "Blockchain based E-voting system using Facial Recgonition\server\venv\Scripts\python.exe"
+if (Test-Path $VenvPython) {
+    $prevPref = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    & $VenvPython -c "import cv2, face_recognition, numpy" *> $null
+    $ok = ($LASTEXITCODE -eq 0)
+    $ErrorActionPreference = $prevPref
+    if ($ok) {
+        Write-Host "  Ready (cv2, face_recognition, numpy)" -ForegroundColor Green
+    } else {
+        Write-Host "  Incomplete (run .\start.ps1 or use Direct Password Verification)" -ForegroundColor Yellow
+    }
+} else {
+    Write-Host "  Not configured (Direct Password Verification still works)" -ForegroundColor Yellow
+}
 Write-Host "=================================================================="

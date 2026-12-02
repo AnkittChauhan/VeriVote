@@ -59,7 +59,8 @@ VeriVote utilizes a **hybrid architecture** engineered for both convenience and 
 ### Prerequisites
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed and running.
 - [Node.js 18+](https://nodejs.org/) installed on your host machine.
-- Local Python 3.11 virtual environment (`venv-mac`) inside the `server/` directory.
+- **macOS:** Local Python 3.11 virtual environment (`venv-mac`) inside the `server/` directory.
+- **Windows:** [Python 3.8+](https://www.python.org/downloads/) (Python 3.12 recommended) if using webcam facial recognition — `.\start.ps1` automatically creates `server\venv` and installs `dlib-bin` / `face_recognition` / `opencv-python` on first run.
 
 ---
 
