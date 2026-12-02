@@ -15,10 +15,13 @@ The database is powered by **MongoDB** with three primary collections:
 
 ```
 Blockchain-Based-E-Voting-System-using-Facial-Recognition/
-├── start.sh                                            # Unified one-liner startup (Docker + Host Biometrics)
-├── stop.sh                                             # Unified one-liner graceful shutdown
+├── start.sh                                            # Unified one-liner startup (macOS/Linux)
+├── stop.sh                                             # Unified one-liner graceful shutdown (macOS/Linux)
 ├── dev.sh                                              # Interactive foreground runner with live logs & Ctrl+C trap
-├── status.sh                                           # Full-stack health audit & inspection script
+├── status.sh                                           # Full-stack health audit & inspection script (macOS/Linux)
+├── start.ps1                                           # Unified one-liner startup (Windows PowerShell)
+├── stop.ps1                                            # Unified one-liner graceful shutdown (Windows PowerShell)
+├── status.ps1                                          # Full-stack health audit & inspection script (Windows PowerShell)
 ├── package.json                                        # Root task runner scripts (npm start, npm run stop)
 ├── Makefile                                            # Root make targets (make start, make stop, make dev)
 ├── docker-compose.yml                                  # Root Docker Compose orchestrating infrastructure
@@ -70,6 +73,14 @@ From the root directory of the repository, execute:
 # or: make start
 ```
 
+On **Windows (PowerShell)**, run:
+
+```powershell
+.\start.ps1
+```
+
+*(If PowerShell blocks script execution, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, or run `powershell -ExecutionPolicy Bypass -File .\start.ps1`.)*
+
 > **Automated Lifecycle Sequence:**
 > 1. Checks Docker daemon health and frees port `1322` if previously bound.
 > 2. Boots Docker services (`evoting-mongo`, `evoting-ganache`, `evoting-contracts-deployer`, `evoting-client`).
@@ -104,6 +115,11 @@ Inspect all running containers, host server PID, blockchain node, and database c
 # or: make status
 ```
 
+On **Windows (PowerShell)**:
+```powershell
+.\status.ps1
+```
+
 ---
 
 ### 4. Stop All Services (One-Liner)
@@ -114,6 +130,11 @@ To gracefully shut down both the host Express server and all Docker containers:
 ./stop.sh
 # or: npm run stop
 # or: make stop
+```
+
+On **Windows (PowerShell)**:
+```powershell
+.\stop.ps1
 ```
 
 ---
